@@ -72,4 +72,43 @@ describe('sql server instance engine', () => {
       });
     });
   });
+
+  describe('SQL Server Developer edition instance engines', () => {
+    // Developer Edition did not exist before SQL Server 2025, so 17.00 is the only
+    // major version these two engines can be paired with today.
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])("%s has a ParameterGroup family ending in '17.0'", (engineType, engine) => {
+      const stack = new core.Stack();
+      new rds.ParameterGroup(stack, 'ParameterGroup', { engine }).bindToInstance({});
+
+      Template.fromStack(stack).hasResourceProperties('AWS::RDS::DBParameterGroup', {
+        Family: `${engineType}-17.0`,
+      });
+    });
+
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])("%s has a MajorEngineVersion ending in '17.00'", (engineType, engine) => {
+      const stack = new core.Stack();
+      new rds.OptionGroup(stack, 'OptionGroup', {
+        engine,
+        configurations: [
+          {
+            name: 'SQLSERVER_BACKUP_RESTORE',
+            settings: {
+              IAM_ROLE_ARN: 'some-role-arn',
+            },
+          },
+        ],
+      });
+
+      Template.fromStack(stack).hasResourceProperties('AWS::RDS::OptionGroup', {
+        EngineName: engineType,
+        MajorEngineVersion: '17.00',
+      });
+    });
+  });
 });

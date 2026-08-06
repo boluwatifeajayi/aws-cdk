@@ -249,8 +249,67 @@ describe('instance engine', () => {
       ['SQL Server Enterprise Edition', rds.DatabaseInstanceEngine.sqlServerEe({ version: rds.SqlServerEngineVersion.VER_15_00_4153_1_V1 })],
       ['SQL Server Web Edition', rds.DatabaseInstanceEngine.sqlServerWeb({ version: rds.SqlServerEngineVersion.VER_15_00_4153_1_V1 })],
       ['SQL Server Express Edition', rds.DatabaseInstanceEngine.sqlServerEx({ version: rds.SqlServerEngineVersion.VER_15_00_4153_1_V1 })],
+      // the Developer editions are only offered from SQL Server 2025 (17.00) onwards
+      ['SQL Server Developer Edition (Enterprise features)', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['SQL Server Developer Edition (Standard features)', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
     ])('is passed correctly for %s', (_, engine) => {
       expect(engine.engineFamily).toEqual('SQLSERVER');
+    });
+  });
+
+  describe('SQL Server Developer edition engines', () => {
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])('%s reports the expected engine type and version', (engineType, engine) => {
+      expect(engine.engineType).toEqual(engineType);
+      expect(engine.engineVersion?.fullVersion).toEqual('17.00.4045.5.v1');
+      expect(engine.engineVersion?.majorVersion).toEqual('17.00');
+    });
+
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])('%s returns the s3 integration feature', (_, engine) => {
+      const engineConfig = engine.bindToInstance(new cdk.Stack(), {});
+      expect(engineConfig.features?.s3Import).toEqual('S3_INTEGRATION');
+      expect(engineConfig.features?.s3Export).toEqual('S3_INTEGRATION');
+    });
+
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])('%s creates an option group carrying its own engine name for s3 import', (engineType, engine) => {
+      const stack = new cdk.Stack();
+
+      const engineConfig = engine.bindToInstance(stack, {
+        optionGroup: undefined,
+        s3ImportRole: new iam.Role(stack, 'ImportRole', { assumedBy: new iam.AccountRootPrincipal() }),
+      });
+
+      expect(engineConfig.optionGroup).toBeDefined();
+      Template.fromStack(stack).hasResourceProperties('AWS::RDS::OptionGroup', {
+        EngineName: engineType,
+        OptionConfigurations: [{
+          OptionName: 'SQLSERVER_BACKUP_RESTORE',
+          OptionSettings: [{
+            Name: 'IAM_ROLE_ARN',
+            Value: { 'Fn::GetAtt': ['ImportRole0C9E6F9A', 'Arn'] },
+          }],
+        }],
+      });
+    });
+
+    test.each([
+      ['sqlserver-dev-ee', rds.DatabaseInstanceEngine.sqlServerDevEe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+      ['sqlserver-dev-se', rds.DatabaseInstanceEngine.sqlServerDevSe({ version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1 })],
+    ])('%s rejects mismatched s3 import and export roles', (_, engine) => {
+      const stack = new cdk.Stack();
+      const s3ImportRole = new iam.Role(stack, 'ImportRole', { assumedBy: new iam.AccountRootPrincipal() });
+      const s3ExportRole = new iam.Role(stack, 'ExportRole', { assumedBy: new iam.AccountRootPrincipal() });
+
+      expect(() => engine.bindToInstance(new cdk.Stack(), { s3ImportRole, s3ExportRole })).toThrow(/S3 import and export roles must be the same/);
+      expect(() => engine.bindToInstance(new cdk.Stack(), { s3ImportRole, s3ExportRole: s3ImportRole })).not.toThrow();
     });
   });
 

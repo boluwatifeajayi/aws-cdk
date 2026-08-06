@@ -3384,6 +3384,38 @@ class SqlServerEeInstanceEngine extends SqlServerInstanceEngineBase {
 }
 
 /**
+ * Properties for SQL Server Developer Edition (Enterprise features) instance engines.
+ * Used in `DatabaseInstanceEngine.sqlServerDevEe`.
+ */
+export interface SqlServerDevEeInstanceEngineProps extends SqlServerInstanceEngineProps {
+}
+
+class SqlServerDevEeInstanceEngine extends SqlServerInstanceEngineBase {
+  constructor(version?: SqlServerEngineVersion) {
+    super({
+      engineType: 'sqlserver-dev-ee',
+      version,
+    });
+  }
+}
+
+/**
+ * Properties for SQL Server Developer Edition (Standard features) instance engines.
+ * Used in `DatabaseInstanceEngine.sqlServerDevSe`.
+ */
+export interface SqlServerDevSeInstanceEngineProps extends SqlServerInstanceEngineProps {
+}
+
+class SqlServerDevSeInstanceEngine extends SqlServerInstanceEngineBase {
+  constructor(version?: SqlServerEngineVersion) {
+    super({
+      engineType: 'sqlserver-dev-se',
+      version,
+    });
+  }
+}
+
+/**
  * A database instance engine. Provides mapping to DatabaseEngine used for
  * secret rotation.
  */
@@ -3559,5 +3591,29 @@ export class DatabaseInstanceEngine {
   /** Creates a new SQL Server Enterprise Edition instance engine. */
   public static sqlServerEe(props: SqlServerEeInstanceEngineProps): IInstanceEngine {
     return new SqlServerEeInstanceEngine(props.version);
+  }
+
+  /**
+   * Creates a new SQL Server Developer Edition instance engine with Enterprise Edition features.
+   *
+   * Developer Edition is licensed for non-production use only, and is available
+   * from SQL Server 2025 (`SqlServerEngineVersion.VER_17_00_4045_5_V1`) onwards.
+   *
+   * @see https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html
+   */
+  public static sqlServerDevEe(props: SqlServerDevEeInstanceEngineProps): IInstanceEngine {
+    return new SqlServerDevEeInstanceEngine(props.version);
+  }
+
+  /**
+   * Creates a new SQL Server Developer Edition instance engine with Standard Edition features.
+   *
+   * Developer Edition is licensed for non-production use only, and is available
+   * from SQL Server 2025 (`SqlServerEngineVersion.VER_17_00_4045_5_V1`) onwards.
+   *
+   * @see https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html
+   */
+  public static sqlServerDevSe(props: SqlServerDevSeInstanceEngineProps): IInstanceEngine {
+    return new SqlServerDevSeInstanceEngine(props.version);
   }
 }

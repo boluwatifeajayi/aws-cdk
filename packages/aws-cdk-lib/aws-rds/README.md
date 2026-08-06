@@ -734,6 +734,27 @@ new rds.DatabaseInstance(this, 'Instance', {
 });
 ```
 
+### SQL Server Developer editions
+
+SQL Server Developer edition gives you the Enterprise or Standard feature set for
+non-production use. Use `sqlServerDevEe` for the Enterprise feature set and
+`sqlServerDevSe` for the Standard one:
+
+```ts
+declare const vpc: ec2.Vpc;
+
+new rds.DatabaseInstance(this, 'Instance', {
+  engine: rds.DatabaseInstanceEngine.sqlServerDevEe({
+    version: rds.SqlServerEngineVersion.VER_17_00_4045_5_V1,
+  }),
+  vpc,
+});
+```
+
+Both editions arrived with SQL Server 2025, so `VER_17_00_4045_5_V1` is the only
+version they can currently be paired with. Their licensing does not permit
+production workloads.
+
 ### Scheduling modifications
 
 To schedule modifications in the next scheduled maintenance window, specify `applyImmediately` to `false`:
